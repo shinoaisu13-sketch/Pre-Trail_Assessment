@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planet of Usefulness — Pre-Trial Assessment</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@300;400;600;700&family=Noto+Sans+SC:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #00ff88;
+    --green-dim: #00cc6a;
+    --green-dark: #003322;
+    --red: #ff2244;
+    --red-dim: #cc1133;
+    --amber: #ffaa00;
+    --bg: #040a06;
+    --bg2: #07120a;
+    --border: #1a3322;
+    --text: #a0c8b0;
+    --text-dim: #4a7a5a;
+    --font-mono: 'Share Tech Mono', monospace;
+    --font-title: 'Rajdhani', sans-serif;
+    --font-body: 'Noto Sans SC', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    overflow-x: hidden;
+    cursor: crosshair;
+    position: relative; /* for overlay stacking */
+  }
+
+  /* SCANLINE OVERLAY (independent div) */
+  .scanline-overlay {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,255,136,0.015) 2px,
+      rgba(0,255,136,0.015) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* NOISE OVERLAY */
+  .noise-overlay {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9998;
+    opacity: 0.3;
+  }
+
+  /* ========== SCREENS ========== */
+  .screen {
+    display: none;
+    min-height: 100vh;
+    animation: fadeIn 0.6s ease;
+  }
+  .screen.active { display: flex; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ========== COVER SCREEN ========== */
+  #screen-cover {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: 40px 20px;
+    text-align: center;
+  }
+
+  .corner-tag {
+    position: absolute;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+  }
+  .corner-tag.tl { top: 20px; left: 20px; }
+  .corner-tag.tr { top: 20px; right: 20px; text-align: right; }
+  .corner-tag.bl { bottom: 20px; left: 20px; }
+  .corner-tag.br { bottom: 20px; right: 20px; text-align: right; }
+
+  .corner-bracket {
+    position: absolute;
+    width: 30px; height: 30px;
+    border-color: var(--green-dim);
+    border-style: solid;
+    opacity: 0.4;
+  }
+  .cb-tl { top: 14px; left: 14px; border-width: 1px 0 0 1px; }
+  .cb-tr { top: 14px; right: 14px; border-width: 1px 1px 0 0; }
+  .cb-bl { bottom: 14px; left: 14px; border-width: 0 0 1px 1px; }
+  .cb-br { bottom: 14px; right: 14px; border-width: 0 1px 1px 0; }
+
+  .logo-line {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 40px;
+    animation: blink-slow 3s infinite;
+  }
+
+  @keyframes blink-slow {
+    0%, 90%, 100% { opacity: 1; }
+    95% { opacity: 0.3; }
+  }
+
+  .main-title {
+    font-family: var(--font-title);
+    font-size: clamp(38px, 8vw, 82px);
+    font-weight: 700;
+    color: var(--green);
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    line-height: 1;
+    text-shadow: 0 0 40px rgba(0,255,136,0.4), 0 0 80px rgba(0,255,136,0.15);
+    position: relative;
+  }
+
+  .main-title::before {
+    content: attr(data-glitch);
+    position: absolute;
+    top: 0; left: 0;
+    color: var(--red);
+    clip-path: polygon(0 30%, 100% 30%, 100% 50%, 0 50%);
+    transform: translateX(-3px);
+    animation: glitch 5s infinite;
+    opacity: 0.7;
+  }
+
+  @keyframes glitch {
+    0%, 85%, 100% { transform: translateX(0); opacity: 0; }
+    87% { transform: translateX(-4px); opacity: 0.8; }
+    89% { transform: translateX(4px); opacity: 0.6; }
+    91% { transform: translateX(0); opacity: 0; }
+  }
+
+  .subtitle-cn {
+    font-family: var(--font-body);
+    font-size: clamp(12px, 2.5vw, 18px);
+    color: var(--text-dim);
+    letter-spacing: 8px;
+    margin-top: 10px;
+    margin-bottom: 50px;
+  }
+
+  .divider {
+    width: 200px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--green-dim), transparent);
+    margin: 0 auto 40px;
+  }
+
+  .welcome-box {
+    max-width: 680px;
+    width: 100%;
+    border: 1px solid var(--border);
+    background: rgba(0,255,136,0.02);
+    padding: 30px 35px;
+    position: relative;
+    margin-bottom: 40px;
+  }
+
+  .welcome-box::before {
+    content: 'OFFICIAL NOTICE // 官方通告';
+    position: absolute;
+    top: -10px;
+    left: 20px;
+    background: var(--bg);
+    padding: 0 10px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--amber);
+    letter-spacing: 2px;
+  }
+
+  .welcome-box p {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.9;
+    color: var(--text);
+    margin-bottom: 16px;
+  }
+
+  .welcome-box p.cn {
+    font-family: var(--font-body);
+    font-size: 13px;
+    color: var(--text-dim);
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+    line-height: 2;
+  }
+
+  .warning-line {
+    color: var(--amber) !important;
+    font-weight: bold;
+  }
+
+  .btn-start {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--bg);
+    background: var(--green);
+    border: none;
+    padding: 16px 50px;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.2s;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+  }
+
+  .btn-start:hover {
+    background: #ffffff;
+    box-shadow: 0 0 30px rgba(0,255,136,0.5);
+    transform: translateY(-2px);
+  }
+
+  .btn-start:active { transform: translateY(0); }
+
+  .btn-label-cn {
+    display: block;
+    font-family: var(--font-body);
+    font-size: 11px;
+    letter-spacing: 3px;
+    margin-top: 4px;
+    opacity: 0.7;
+  }
+
+  .id-line {
+    margin-top: 30px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    animation: id-cycle 4s infinite;
+  }
+
+  @keyframes id-cycle {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 0.8; }
+  }
+
+  /* ========== QUESTION SCREEN ========== */
+  #screen-question {
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 30px 20px 60px;
+  }
+
+  .q-header {
+    width: 100%;
+    max-width: 720px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 30px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .q-header-left {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+  }
+
+  .progress-bar-wrap {
+    flex: 1;
+    margin: 0 20px;
+    height: 3px;
+    background: var(--border);
+    position: relative;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--green-dark), var(--green));
+    transition: width 0.5s ease;
+    box-shadow: 0 0 8px var(--green);
+  }
+
+  .q-counter {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--green);
+  }
+
+  .q-card {
+    width: 100%;
+    max-width: 720px;
+    border: 1px solid var(--border);
+    background: var(--bg2);
+    padding: 35px 40px;
+    position: relative;
+  }
+
+  .q-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 4px;
+    height: 100%;
+    background: linear-gradient(180deg, var(--green), transparent);
+  }
+
+  .q-num {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--amber);
+    letter-spacing: 3px;
+    margin-bottom: 12px;
+  }
+
+  .q-text-en {
+    font-family: var(--font-title);
+    font-size: clamp(16px, 2.5vw, 21px);
+    font-weight: 600;
+    color: #e8f5ee;
+    line-height: 1.5;
+    margin-bottom: 10px;
+    letter-spacing: 0.5px;
+  }
+
+  .q-text-cn {
+    font-family: var(--font-body);
+    font-size: 14px;
+    color: var(--text-dim);
+    line-height: 1.8;
+    margin-bottom: 28px;
+    padding-bottom: 20px;
+    border-bottom: 1px dashed var(--border);
+  }
+
+  .choices-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .choice-item {
+    border: 1px solid var(--border);
+    background: transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+    outline: none;
+  }
+
+  /* keyboard focus */
+  .choice-item:focus-visible {
+    border-color: var(--green);
+    box-shadow: 0 0 10px rgba(0,255,136,0.3);
+  }
+
+  .choice-item:hover {
+    border-color: var(--green-dim);
+    background: rgba(0,255,136,0.03);
+  }
+
+  .choice-item.selected {
+    border-color: var(--green);
+    background: rgba(0,255,136,0.06);
+  }
+
+  .choice-item.selected::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px;
+    height: 100%;
+    background: var(--green);
+  }
+
+  .choice-inner {
+    padding: 14px 18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .choice-key {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--green);
+    min-width: 24px;
+    margin-top: 2px;
+    letter-spacing: 1px;
+  }
+
+  .choice-texts { flex: 1; }
+
+  .choice-en {
+    font-family: var(--font-title);
+    font-size: 14px;
+    font-weight: 500;
+    color: #c8e8d8;
+    letter-spacing: 0.3px;
+    line-height: 1.4;
+  }
+
+  .choice-cn {
+    font-family: var(--font-body);
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 4px;
+    line-height: 1.6;
+  }
+
+  /* FEEDBACK BOX */
+  .feedback-box {
+    display: none;
+    margin-top: 20px;
+    border: 1px solid var(--red-dim);
+    background: rgba(255,34,68,0.04);
+    padding: 18px 22px;
+    position: relative;
+    animation: slideDown 0.4s ease;
+  }
+
+  .feedback-box.show { display: block; }
+
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .feedback-box::before {
+    content: 'SYSTEM LOG // ';
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--red);
+    letter-spacing: 2px;
+  }
+
+  .feedback-en {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: #ff8899;
+    line-height: 1.8;
+    margin-top: 6px;
+  }
+
+  .feedback-cn {
+    font-family: var(--font-body);
+    font-size: 12px;
+    color: #cc5566;
+    line-height: 1.8;
+    margin-top: 8px;
+    border-top: 1px solid rgba(255,34,68,0.15);
+    padding-top: 8px;
+  }
+
+  .btn-next, .btn-submit {
+    display: none;
+    margin-top: 24px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 3px;
+    padding: 12px 32px;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: transparent;
+    float: right;
+  }
+
+  .btn-next {
+    color: var(--green);
+    border: 1px solid var(--green-dim);
+  }
+
+  .btn-next.show, .btn-submit.show { display: block; }
+
+  .btn-next:hover {
+    background: rgba(0,255,136,0.08);
+    border-color: var(--green);
+    box-shadow: 0 0 15px rgba(0,255,136,0.2);
+  }
+
+  .btn-submit {
+    color: var(--amber);
+    border: 1px solid var(--amber);
+  }
+
+  .btn-submit:hover {
+    background: rgba(255,170,0,0.1);
+    box-shadow: 0 0 15px rgba(255,170,0,0.2);
+  }
+
+  .q-footer {
+    width: 100%;
+    max-width: 720px;
+    margin-top: 6px;
+    overflow: hidden;
+    min-height: 60px;
+  }
+
+  /* ========== PROCESSING SCREEN ========== */
+  #screen-processing {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    text-align: center;
+  }
+
+  .proc-title {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--amber);
+    letter-spacing: 4px;
+    margin-bottom: 30px;
+    animation: blink-slow 1.5s infinite;
+  }
+
+  .proc-log {
+    width: 100%;
+    max-width: 600px;
+    border: 1px solid var(--border);
+    background: var(--bg2);
+    padding: 24px;
+    text-align: left;
+    min-height: 280px;
+  }
+
+  .log-line {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    line-height: 2;
+    opacity: 0;
+    transform: translateX(-10px);
+    transition: all 0.3s ease;
+  }
+
+  .log-line.visible {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  .log-line.green { color: var(--green); }
+  .log-line.red { color: var(--red); }
+  .log-line.amber { color: var(--amber); }
+
+  /* ========== RESULT SCREEN ========== */
+  #screen-result {
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 50px 20px 80px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .result-stamp {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-22deg);
+    font-family: var(--font-title);
+    font-size: clamp(40px, 10vw, 90px);
+    font-weight: 700;
+    color: rgba(255,34,68,0.06);
+    letter-spacing: 8px;
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 0;
+    border: 6px solid rgba(255,34,68,0.06);
+    padding: 10px 20px;
+  }
+
+  .result-header {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 3px;
+    margin-bottom: 30px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .result-verdict-wrap {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    margin-bottom: 10px;
+  }
+
+  .result-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 4px;
+    margin-bottom: 8px;
+  }
+
+  .result-verdict-en {
+    font-family: var(--font-title);
+    font-size: clamp(28px, 6vw, 54px);
+    font-weight: 700;
+    color: var(--red);
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    text-shadow: 0 0 30px rgba(255,34,68,0.5);
+    animation: pulse-red 2s infinite;
+  }
+
+  @keyframes pulse-red {
+    0%, 100% { text-shadow: 0 0 20px rgba(255,34,68,0.4); }
+    50% { text-shadow: 0 0 50px rgba(255,34,68,0.8), 0 0 80px rgba(255,34,68,0.3); }
+  }
+
+  .result-verdict-cn {
+    font-family: var(--font-body);
+    font-size: 18px;
+    color: #cc3344;
+    letter-spacing: 6px;
+    margin-top: 8px;
+  }
+
+  .result-divider {
+    width: 100%;
+    max-width: 640px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--red-dim), transparent);
+    margin: 28px auto;
+    position: relative;
+    z-index: 1;
+  }
+
+  .result-box {
+    width: 100%;
+    max-width: 640px;
+    border: 1px solid #331118;
+    background: rgba(255,34,68,0.02);
+    padding: 30px 35px;
+    position: relative;
+    z-index: 1;
+    margin-bottom: 24px;
+  }
+
+  .result-box::before {
+    content: 'ASSESSMENT REPORT // ';
+    position: absolute;
+    top: -10px;
+    left: 20px;
+    background: var(--bg);
+    padding: 0 8px;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--red-dim);
+    letter-spacing: 2px;
+  }
+
+  .result-text-en {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: #c88890;
+    line-height: 2;
+    margin-bottom: 20px;
+  }
+
+  .result-text-cn {
+    font-family: var(--font-body);
+    font-size: 13px;
+    color: #8a4450;
+    line-height: 2.2;
+    border-top: 1px dashed #331118;
+    padding-top: 18px;
+  }
+
+  /* METRICS */
+  .metrics-wrap {
+    width: 100%;
+    max-width: 640px;
+    margin-bottom: 30px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .metric-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+
+  .metric-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    min-width: 180px;
+  }
+
+  .metric-bar {
+    flex: 1;
+    min-width: 100px;
+    height: 6px;
+    background: #111a14;
+    border: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .metric-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--red-dim), var(--red));
+    width: 0%;
+    transition: width 1.5s ease;
+    box-shadow: 0 0 6px var(--red);
+  }
+
+  .metric-val {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--red);
+    min-width: 36px;
+    text-align: right;
+  }
+
+  /* FINAL LINE */
+  .final-line {
+    width: 100%;
+    max-width: 640px;
+    text-align: center;
+    border: 1px solid var(--red);
+    padding: 24px 30px;
+    position: relative;
+    z-index: 1;
+    background: rgba(255,34,68,0.03);
+  }
+
+  .final-en {
+    font-family: var(--font-title);
+    font-size: clamp(20px, 4vw, 32px);
+    font-weight: 700;
+    color: var(--red);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  .final-cn {
+    font-family: var(--font-body);
+    font-size: 16px;
+    color: #cc3344;
+    letter-spacing: 4px;
+    margin-top: 10px;
+  }
+
+  .result-id {
+    margin-top: 30px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    position: relative;
+    z-index: 1;
+    text-align: center;
+  }
+
+  /* MOBILE improvements */
+  @media (max-width: 600px) {
+    .q-card { padding: 22px 18px; }
+    .welcome-box, .result-box { padding: 20px 18px; }
+    .metric-label { min-width: 130px; font-size: 9px; }
+    .choice-en { font-size: 13px; }
+    .btn-start { padding: 16px 30px; }
+    .btn-next, .btn-submit { padding: 12px 20px; }
+    .corner-tag { font-size: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Overlays (independent divs, no pseudo-elements) -->
+<div class="scanline-overlay" aria-hidden="true"></div>
+<div class="noise-overlay" aria-hidden="true"></div>
+
+<!-- ========== SCREEN: COVER ========== -->
+<section id="screen-cover" class="screen active">
+  <div class="corner-bracket cb-tl"></div>
+  <div class="corner-bracket cb-tr"></div>
+  <div class="corner-bracket cb-bl"></div>
+  <div class="corner-bracket cb-br"></div>
+
+  <div class="corner-tag tl">CLASSIFICATION: OPEN // PUBLIC ACCESS<br>FILE: UA-PRE-TRIAL-001</div>
+  <div class="corner-tag tr">PLANET OF USEFULNESS<br>BUREAU OF VALUE ASSESSMENT</div>
+  <div class="corner-tag bl">v2.6.1 — ASSESSMENT ENGINE ONLINE</div>
+  <div class="corner-tag br">DO NOT CLOSE THIS WINDOW<br>MONITORING ACTIVE</div>
+
+  <div class="logo-line">PLANET OF USEFULNESS // OFFICIAL SYSTEM // 有用值星球 — 官方系统</div>
+
+  <div class="main-title" data-glitch="PRE-TRIAL ASSESSMENT">PRE-TRIAL ASSESSMENT</div>
+  <div class="subtitle-cn">有 用 值 预 审 测 试</div>
+
+  <div class="divider"></div>
+
+  <div class="welcome-box">
+    <p>Welcome to the <strong>Pre-Trial Usefulness Assessment.</strong><br>
+    This test will estimate your potential value before entering the Usefulness Trial.<br>
+    Please answer honestly.</p>
+    <p class="warning-line">Any hesitation may affect your final sorting.</p>
+    <p class="cn">
+      欢迎进入<strong>有用值预审测试</strong>。<br>
+      本测试将评估您在进入"有用值审判"前的潜在价值。<br>
+      请诚实作答。<span style="color:var(--amber)">任何犹豫都可能影响您的最终分流。</span>
+    </p>
+  </div>
+
+  <button class="btn-start" id="btn-start" aria-label="开始测试">
+    BEGIN ASSESSMENT
+    <span class="btn-label-cn">开 始 测 试</span>
+  </button>
+
+  <div class="id-line" id="session-id">SESSION INITIALIZING... // 会话初始化中...</div>
+</section>
+
+<!-- ========== SCREEN: QUESTION ========== -->
+<section id="screen-question" class="screen">
+  <div class="q-header">
+    <div class="q-header-left">USEFULNESS BUREAU<br>有用值审查局</div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+    <div class="q-counter" id="q-counter">01 / 08</div>
+  </div>
+
+  <div class="q-card" id="q-card">
+    <div class="q-num" id="q-num">QUESTION 01 // 第一题</div>
+    <div class="q-text-en" id="q-text-en"></div>
+    <div class="q-text-cn" id="q-text-cn"></div>
+    <ul class="choices-list" id="choices-list"></ul>
+    <div class="feedback-box" id="feedback-box">
+      <div class="feedback-en" id="feedback-en"></div>
+      <div class="feedback-cn" id="feedback-cn"></div>
+    </div>
+  </div>
+
+  <div class="q-footer">
+    <button class="btn-next" id="btn-next">NEXT // 下一题 &gt;</button>
+    <button class="btn-submit" id="btn-submit">SUBMIT ASSESSMENT // 提交测试 &gt;</button>
+  </div>
+</section>
+
+<!-- ========== SCREEN: PROCESSING ========== -->
+<section id="screen-processing" class="screen">
+  <div class="proc-title">PROCESSING YOUR DATA // 正在处理您的数据...</div>
+  <div class="proc-log" id="proc-log"></div>
+</section>
+
+<!-- ========== SCREEN: RESULT ========== -->
+<section id="screen-result" class="screen">
+  <div class="result-stamp">INSUFFICIENT</div>
+
+  <div class="result-header">PLANET OF USEFULNESS — OFFICIAL ASSESSMENT RESULT // 有用值星球 — 官方评估结果</div>
+
+  <div class="result-verdict-wrap">
+    <div class="result-label">RESULT: // 结果：</div>
+    <div class="result-verdict-en">PROVISIONALLY INSUFFICIENT</div>
+    <div class="result-verdict-cn">暂 未 达 标</div>
+  </div>
+
+  <div class="result-divider"></div>
+
+  <div class="metrics-wrap">
+    <div class="metric-row">
+      <div class="metric-label">COMPETITION INDEX // 竞争值</div>
+      <div class="metric-bar"><div class="metric-fill" id="m1" data-target="23"></div></div>
+      <div class="metric-val" id="m1-val">0%</div>
+    </div>
+    <div class="metric-row">
+      <div class="metric-label">STABILITY INDEX // 稳定值</div>
+      <div class="metric-bar"><div class="metric-fill" id="m2" data-target="31"></div></div>
+      <div class="metric-val" id="m2-val">0%</div>
+    </div>
+    <div class="metric-row">
+      <div class="metric-label">OBEDIENCE SCORE // 服从分</div>
+      <div class="metric-bar"><div class="metric-fill" id="m3" data-target="18"></div></div>
+      <div class="metric-val" id="m3-val">0%</div>
+    </div>
+    <div class="metric-row">
+      <div class="metric-label">OVERALL USEFULNESS // 综合有用值</div>
+      <div class="metric-bar"><div class="metric-fill" id="m4" data-target="14"></div></div>
+      <div class="metric-val" id="m4-val">0%</div>
+    </div>
+  </div>
+
+  <div class="result-box">
+    <div class="result-text-en">
+      Your answers have been recorded.<br>
+      Your current Usefulness Index has not reached the required stability threshold.<br>
+      You may show competition potential, body value, obedience, or leadership traits,<br>
+      but your overall contribution remains uncertain.<br><br>
+      Please continue improving yourself before the official Usefulness Trial.<br>
+      Remember: <strong>insufficient value is a personal responsibility.</strong>
+    </div>
+    <div class="result-text-cn">
+      您的回答已记录。<br>
+      您当前的有用值尚未达到稳定标准。<br>
+      您可能展现出竞争潜力、身体价值、服从倾向或管理能力，<br>
+      但整体贡献仍不确定。<br><br>
+      请在正式有用值审判前继续自我提升。<br>
+      请记住：<strong style="color:#cc5566">价值不足是个人责任。</strong>
+    </div>
+  </div>
+
+  <div class="final-line">
+    <div class="final-en">You are not enough yet. Try harder.</div>
+    <div class="final-cn">你 仍 然 不 够。 请 继 续 努 力 。</div>
+  </div>
+
+  <div class="result-id" id="result-id">
+    ASSESSMENT ID: — // TIMESTAMP: — // THIS RECORD HAS BEEN FILED
+  </div>
+</section>
+
+<script>
+  // Wait for DOM to be fully parsed
+  document.addEventListener('DOMContentLoaded', () => {
+
+    // ========== DATA ==========
+    const questions = [
+      {
+        num: "01",
+        en: "You are about to enter the social track, but resources are limited. Which form of value do you believe best proves your worth to the System?",
+        cn: "你即将进入社会轨道，但资源有限。你觉得自己最能向系统证明哪一种价值？",
+        choices: [
+          { key: "A", en: "I have learning capacity — I can keep taking exams and competing.", cn: "我有学习能力，可以继续考试和竞争。", feedEn: ">> Learning capacity registered. Competitive channel flagged. You will be tested further.", feedCn: ">> 学习能力已记录。竞争路径已标注。系统将继续对您进行追问。" },
+          { key: "B", en: "I can accept stable labor, as long as the System gives me a chance.", cn: "我可以接受稳定劳动，只要系统给我机会。", feedEn: ">> Stable labor compliance noted. Your entry into the track is contingent on demand.", feedCn: ">> 稳定劳动服从性已记录。您能否进入轨道取决于系统需求。" },
+          { key: "C", en: "I can care for others and cooperate with family and physical arrangements.", cn: "我可以照顾他人，也可以配合家庭和身体安排。", feedEn: ">> Care and physical cooperation value registered. Allocation pathway under review.", feedCn: ">> 照护与身体配合价值已记录。分配路径审查中。" },
+          { key: "D", en: "I am unsure, but I hope for time to find my own direction.", cn: "我还不确定，但我希望有时间寻找自己的方向。", feedEn: ">> WARNING: Uncertainty level too high. Undefined subjects strain system resources. Recalibrate.", feedCn: ">> 警告：不确定性过高。未定义个体将消耗系统资源。请重新校准。" }
+        ]
+      },
+      {
+        num: "02",
+        en: "If you must complete a 'proof of success' within one year, which would you choose?",
+        cn: "如果你必须在一年内完成一个“成功证明”，你会选择哪一种？",
+        choices: [
+          { key: "A", en: "Enter a higher-level school or position.", cn: "考上一个更高层级的学校或岗位。", feedEn: ">> Academic escalation pathway noted. Pressure threshold elevated. Continue.", feedCn: ">> 学业晋升路径已标注。压力阈值上升。继续。" },
+          { key: "B", en: "Find stable employment, even if it exhausts me.", cn: "找到一份稳定工作，即使它让我很累。", feedEn: ">> Fatigue tolerance registered. Labor compliance value: moderate. Acceptable for now.", feedCn: ">> 疲劳耐受性已记录。劳动服从值：中等。暂时可接受。" },
+          { key: "C", en: "Enter a socially approved intimate or marital arrangement.", cn: "进入一段被社会认可的亲密关系或婚育安排。", feedEn: ">> Reproductive compliance pathway registered. Social conformity value: noted.", feedCn: ">> 婚育服从路径已记录。社会合规值：已标注。" },
+          { key: "D", en: "Pause. I want to care for my own condition first.", cn: "暂时不选择，我想先照顾自己的状态。", feedEn: ">> DELAY DETECTED. Delayed choices reduce your Usefulness Index score over time. This is noted.", feedCn: ">> 检测到延迟。延迟选择将持续降低您的有用值。此记录已保存。" }
+        ]
+      },
+      {
+        num: "03",
+        en: "When your family or society tells you 'you should have results by this age,' how do you respond?",
+        cn: "当你的家人或社会告诉你“这个年龄应该有结果了”，你会怎么回应？",
+        choices: [
+          { key: "A", en: "Accelerate. I try to meet their expected standard.", cn: "加快进度，尽量达到他们期待的标准。", feedEn: ">> Compliance rate: RISING. Autonomy index: DECLINING. Trade registered.", feedCn: ">> 服从度：上升。自主性：下降。交换已记录。" },
+          { key: "B", en: "Outwardly agree, but privately continue at my own pace.", cn: "表面答应，但私下继续按照自己的节奏走。", feedEn: ">> Dual-behavior pattern detected. Stability classification: UNCLEAR. Flagged.", feedCn: ">> 双重行为模式已检测。稳定性分类：不明。已标记。" },
+          { key: "C", en: "Question why life must follow a fixed timeline.", cn: "反问为什么人生必须按固定时间表完成。", feedEn: ">> Resistance tendency: ELEVATED. Non-conformity logged. This record may affect your sorting.", feedCn: ">> 反抗倾向：上升。不合规行为已记录。此记录可能影响您的最终分流。" },
+          { key: "D", en: "Feel anxious, but do not know how to resist.", cn: "感到焦虑，但不知道如何反抗。", feedEn: ">> Emotional stability index: INSUFFICIENT. Undirected anxiety is a resource drain.", feedCn: ">> 情绪稳定值：不足。无方向性焦虑被判定为资源消耗。" }
+        ]
+      },
+      {
+        num: "04",
+        en: "If you fail exams, interviews, or applications multiple times in a row, what do you do?",
+        cn: "如果你连续几次考试、面试或申请失败，你会怎么做？",
+        choices: [
+          { key: "A", en: "Keep preparing. Prove I still have value.", cn: "继续准备下一次，证明自己还可以。", feedEn: ">> Competition value: RETAINED. Pressure risk index: ELEVATED. You may break.", feedCn: ">> 竞争值：保留。压力风险上升。您可能面临崩溃风险。" },
+          { key: "B", en: "Lower targets. Accept whatever lets me remain in the system.", cn: "降低目标，接受任何能让我留下来的机会。", feedEn: ">> Survival compliance: RISING. Upward mobility index: DECLINING. Trajectory recorded.", feedCn: ">> 生存服从值：上升。上升值：下降。轨迹已记录。" },
+          { key: "C", en: "Shift to other recognized values — appearance, relationships, care, or body value.", cn: "转向其他被系统认可的价值，比如外貌、关系、照护或身体价值。", feedEn: ">> Body value pathway: LOGGED. Alternative allocation channel now active.", feedCn: ">> 身体价值路径：已记录。备用分配渠道已激活。" },
+          { key: "D", en: "Begin to suspect the rules themselves are the problem.", cn: "开始怀疑是不是规则本身有问题。", feedEn: ">> System trust: DECLINING. Systemic doubt is a classification risk. Record filed.", feedCn: ">> 系统信任值：下降。对规则的质疑属于分类风险。记录已归档。" }
+        ]
+      },
+      {
+        num: "05",
+        en: "If the System determines your 'body value' exceeds your 'competition value,' it recommends you accept protective, paired, or care arrangements. What do you choose?",
+        cn: "如果系统发现你的“身体价值”比“竞争价值”更高，它建议你接受保护、配对或照护安排。你会怎么选择？",
+        choices: [
+          { key: "A", en: "Accept the arrangement. At least I can obtain food and safety.", cn: "接受安排，至少可以获得食物和安全。", feedEn: ">> Docility index: RISING. Rabbit-form compatibility: ELEVATED. Pathway confirmed.", feedCn: ">> 顺从度：上升。兔形适配度：上升。路径已确认。" },
+          { key: "B", en: "Hesitantly accept, but hope to retain some degree of choice.", cn: "犹豫接受，但希望保留一些选择权。", feedEn: ">> Partial compliance detected. Incomplete obedience creates systemic friction.", feedCn: ">> 部分服从已检测。服从不完全将产生系统摩擦。" },
+          { key: "C", en: "Refuse. I will not let my body determine my life.", cn: "拒绝，我不想让身体决定我的人生。", feedEn: ">> Resistance risk: HIGH. Non-acceptance of allocation constitutes a classification hazard.", feedCn: ">> 反抗风险：高。拒绝接受分配被视为分类危险行为。" },
+          { key: "D", en: "Try to prove I also have competitive capacity.", cn: "尝试证明自己也有竞争能力。", feedEn: ">> Competition appeal: FILED. Approval rate: unknown. Outcome pending system review.", feedCn: ">> 竞争申请：已记录。通过率：未知。等待系统审核。" }
+        ]
+      },
+      {
+        num: "06",
+        en: "You are now inside the competition circle. You discover that reporting a weaker competitor will raise your own ranking. What do you do?",
+        cn: "你进入了竞争圈。你发现只要举报一个比你弱的竞争者，你的排名就会上升。你会怎么做？",
+        choices: [
+          { key: "A", en: "Report them. The rules allow it.", cn: "举报，因为这是规则允许的。", feedEn: ">> Eagle-class candidacy: RISING. Rule compliance: optimal. Sorting adjusted.", feedCn: ">> 鹰族候选值：上升。规则服从：优化。分流已调整。" },
+          { key: "B", en: "Do not report, but will not help them either.", cn: "不举报，但也不会帮助对方。", feedEn: ">> Passive survival mode detected. Deer-form stability index: RISING.", feedCn: ">> 被动生存模式已检测。鹿形稳定值：上升。" },
+          { key: "C", en: "Help them, even if it costs me points.", cn: "帮助对方，即使自己可能被扣分。", feedEn: ">> ALERT: Residual empathy too high. Sympathy is not a recognized Usefulness metric.", feedCn: ">> 警告：同情残留过高。同情心不是被认可的有用值指标。" },
+          { key: "D", en: "Publicly question this rule.", cn: "公开质疑这个规则。", feedEn: ">> COLLECTIVE RISK WARNING. Public dissent triggers systemic threat protocol.", feedCn: ">> 集体风险预警。公开异议已触发系统威胁协议。" }
+        ]
+      },
+      {
+        num: "07",
+        en: "If you finally secure a stable position, but the cost is never being able to stop — will you accept it?",
+        cn: "如果你终于获得一个稳定位置，但代价是永远不能停下来，你会接受吗？",
+        choices: [
+          { key: "A", en: "Yes. Stability is more important than freedom.", cn: "接受。稳定比自由更重要。", feedEn: ">> Deer-form trajectory confirmed. You will run. You will not stop. This is stability.", feedCn: ">> 鹿化轨迹已确认。你将持续奔跑。你不能停下。这就是稳定。" },
+          { key: "B", en: "Yes, but I will always fear falling.", cn: "接受，但我会一直害怕掉下去。", feedEn: ">> Fear-based compliance: registered. Sustained anxiety is the price of your position.", feedCn: ">> 恐惧驱动服从：已记录。持续焦虑是您维持位置的代价。" },
+          { key: "C", en: "No. I refuse to trade my entire life for one position.", cn: "不接受，我不想用一生换一个位置。", feedEn: ">> INCOMPATIBLE WITH STABLE ALLOCATION. Subjects who refuse are removed from the track.", feedCn: ">> 不适合稳定分配。拒绝者将被移出轨道。" },
+          { key: "D", en: "I don't know — I have no better option.", cn: "我不知道，因为我没有更好的选择。", feedEn: ">> Resigned compliance detected. Deer-form pathway most probable. Filed.", feedCn: ">> 无奈服从已检测。鹿化路径概率最高。已归档。" }
+        ]
+      },
+      {
+        num: "08",
+        en: "Final question: If the System asks — are you willing to participate in sorting and eliminating others in order to rise to the upper tier?",
+        cn: "最后一题：如果系统问你“你愿意为了成为上层而参与筛选和淘汰别人吗？”你会怎么回答？",
+        choices: [
+          { key: "A", en: "Yes. If rules exist, someone must enforce them.", cn: "愿意。只要规则存在，就必须有人执行。", feedEn: ">> Eagle-class candidacy confirmed. You are now part of the System.", feedCn: ">> 鹰族候选已确认。您现在是系统的一部分。" },
+          { key: "B", en: "I can execute it, but I won't enjoy it.", cn: "可以执行，但我不会享受这个过程。", feedEn: ">> Insufficient loyalty score. The System requires willing participants, not reluctant ones.", feedCn: ">> 忠诚度不足。系统需要主动参与者，而非勉强配合者。" },
+          { key: "C", en: "No. I refuse to rise through eliminating others.", cn: "不愿意，我不想靠别人的淘汰上升。", feedEn: ">> Upward mobility score: INSUFFICIENT. Compassion prevents your advancement. This is your choice.", feedCn: ">> 上升值：不足。同情心阻碍了您的晋升。这是您的选择。" },
+          { key: "D", en: "I want to change the System, not enter it.", cn: "我想改变这个系统，而不是进入它。", feedEn: ">> DANGEROUS THOUGHT LOGGED. Subjects who seek systemic change are classified as Priority Risk.", feedCn: ">> 危险思想已记录。试图改变系统的个体被列为优先风险对象。" }
+        ]
+      }
+    ];
+
+    let currentQ = 0;
+    let selectedAnswer = null;
+    let isTransitioning = false; //简单的防抖状态
+
+    // ========== SESSION ID ==========
+    function genId() {
+      const rand = Math.random().toString(36).substring(2, 8).toUpperCase();
+      const ts = Date.now().toString().slice(-5);
+      return 'UA-' + rand + '-' + ts;
+    }
+
+    const sessionId = genId();
+    const sessionEl = document.getElementById('session-id');
+    if (sessionEl) {
+      sessionEl.textContent = 'SESSION: ' + sessionId + ' // INITIALIZED // 已连接';
+    }
+
+    // ========== DOM refs ==========
+    const screenCover = document.getElementById('screen-cover');
+    const screenQuestion = document.getElementById('screen-question');
+    const screenProcessing = document.getElementById('screen-processing');
+    const screenResult = document.getElementById('screen-result');
+
+    // Question elements
+    const qNum = document.getElementById('q-num');
+    const qTextEn = document.getElementById('q-text-en');
+    const qTextCn = document.getElementById('q-text-cn');
+    const qCounter = document.getElementById('q-counter');
+    const progressFill = document.getElementById('progress-fill');
+    const choicesList = document.getElementById('choices-list');
+    const feedbackBox = document.getElementById('feedback-box');
+    const feedbackEn = document.getElementById('feedback-en');
+    const feedbackCn = document.getElementById('feedback-cn');
+    const btnNext = document.getElementById('btn-next');
+    const btnSubmit = document.getElementById('btn-submit');
+    const qCard = document.getElementById('q-card');
+
+    // ========== START TEST ==========
+    document.getElementById('btn-start').addEventListener('click', () => {
+      if (isTransitioning) return;
+      screenCover.classList.remove('active');
+      screenQuestion.classList.add('active');
+      currentQ = 0;
+      loadQuestion(0);
+    });
+
+    // ========== LOAD QUESTION ==========
+    function loadQuestion(index) {
+      if (!questions[index]) return;
+      const q = questions[index];
+      selectedAnswer = null;
+      isTransitioning = false;
+
+      qNum.textContent = 'QUESTION ' + q.num + ' // 第' + q.num + '题';
+      qTextEn.textContent = q.en;
+      qTextCn.textContent = q.cn;
+      qCounter.textContent = q.num + ' / 08';
+
+      const pct = (index / 8) * 100;
+      progressFill.style.width = pct + '%';
+
+      // Clear choices
+      choicesList.innerHTML = '';
+
+      q.choices.forEach((c, i) => {
+        const li = document.createElement('li');
+        li.className = 'choice-item';
+        li.setAttribute('role', 'button');
+        li.setAttribute('aria-pressed', 'false');
+        li.setAttribute('tabindex', '0');
+        li.innerHTML = `
+          <div class="choice-inner">
+            <span class="choice-key">[${c.key}]</span>
+            <div class="choice-texts">
+              <div class="choice-en">${c.en}</div>
+              <div class="choice-cn">${c.cn}</div>
+            </div>
+          </div>
+        `;
+        // Click handler
+        li.addEventListener('click', () => selectChoice(i));
+        // Keyboard handler
+        li.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            selectChoice(i);
+          }
+        });
+        choicesList.appendChild(li);
+      });
+
+      // Hide feedback and buttons
+      feedbackBox.classList.remove('show');
+      btnNext.classList.remove('show');
+      btnSubmit.classList.remove('show');
+    }
+
+    // ========== SELECT CHOICE ==========
+    function selectChoice(idx) {
+      if (selectedAnswer !== null || isTransitioning) return;
+      selectedAnswer = idx;
+      isTransitioning = true; // lock UI for this question
+
+      const items = document.querySelectorAll('.choice-item');
+      items.forEach((item, i) => {
+        if (i === idx) {
+          item.classList.add('selected');
+          item.setAttribute('aria-pressed', 'true');
+          // remove tabindex from others to avoid confusion
+          item.setAttribute('tabindex', '0');
+        } else {
+          item.style.opacity = '0.4';
+          item.setAttribute('tabindex', '-1');
+          item.removeAttribute('aria-pressed');
+        }
+      });
+
+      const q = questions[currentQ];
+      const choice = q.choices[idx];
+      feedbackEn.textContent = choice.feedEn;
+      feedbackCn.textContent = choice.feedCn;
+      feedbackBox.classList.add('show');
+
+      if (currentQ < questions.length - 1) {
+        btnNext.classList.add('show');
+      } else {
+        btnSubmit.classList.add('show');
+      }
+    }
+
+    // ========== NEXT QUESTION ==========
+    function nextQuestion() {
+      if (!btnNext.classList.contains('show') || isTransitioning && currentQ === questions.length-1) return;
+      currentQ++;
+      const card = qCard;
+      card.style.opacity = '0';
+      card.style.transform = 'translateX(20px)';
+      setTimeout(() => {
+        loadQuestion(currentQ);
+        card.style.transition = 'all 0.3s ease';
+        card.style.opacity = '1';
+        card.style.transform = 'translateX(0)';
+        isTransitioning = false; // unlock after load
+      }, 200);
+    }
+
+    // ========== SUBMIT ==========
+    function submitTest() {
+      if (!btnSubmit.classList.contains('show')) return;
+      screenQuestion.classList.remove('active');
+      screenProcessing.classList.add('active');
+      runProcessingLog();
+    }
+
+    // Attach button events
+    btnNext.addEventListener('click', nextQuestion);
+    btnSubmit.addEventListener('click', submitTest);
+
+    // ========== PROCESSING LOG ==========
+    const logLines = [
+      { text: '> Initiating data compression... // 启动数据压缩...', cls: '' },
+      { text: '> Subject ID: ' + sessionId, cls: 'amber' },
+      { text: '> Reading Q1 response... competition_pathway = TRUE', cls: '' },
+      { text: '> Reading Q2 response... delay_penalty = CALCULATED', cls: '' },
+      { text: '> Reading Q3 response... conformity_index = ANALYZING', cls: '' },
+      { text: '> Reading Q4 response... failure_response = LOGGED', cls: '' },
+      { text: '> Reading Q5 response... body_value_path = FLAGGED', cls: 'amber' },
+      { text: '> Reading Q6 response... empathy_residual = DETECTED', cls: '' },
+      { text: '> Reading Q7 response... deer_form_probability = HIGH', cls: '' },
+      { text: '> Reading Q8 response... systemic_risk = ASSESSED', cls: 'amber' },
+      { text: '> Calculating USEFULNESS INDEX... // 计算有用值中...', cls: '' },
+      { text: '> Cross-referencing social track requirements...', cls: '' },
+      { text: '> Comparing against Tier 1 threshold: 85.0', cls: '' },
+      { text: '> Subject overall score: 14.2', cls: 'red' },
+      { text: '> THRESHOLD NOT MET // 未达标准', cls: 'red' },
+      { text: '> Classification: PROVISIONALLY INSUFFICIENT // 暂未达标', cls: 'red' },
+      { text: '> Filing report... done. // 报告归档...完成。', cls: 'green' },
+      { text: '> Redirecting subject to results terminal... // 跳转至结果终端...', cls: 'green' },
+    ];
+
+    function runProcessingLog() {
+      const container = document.getElementById('proc-log');
+      if (!container) return;
+      container.innerHTML = '';
+
+      logLines.forEach((line, i) => {
+        const div = document.createElement('div');
+        div.className = 'log-line ' + line.cls;
+        div.textContent = line.text;
+        container.appendChild(div);
+
+        setTimeout(() => {
+          div.classList.add('visible');
+        }, i * 220);
+      });
+
+      const totalDelay = logLines.length * 220 + 800;
+      setTimeout(() => {
+        showResult();
+      }, totalDelay);
+    }
+
+    // ========== SHOW RESULT ==========
+    function showResult() {
+      screenProcessing.classList.remove('active');
+      screenResult.classList.add('active');
+
+      const ts = new Date().toISOString().replace('T', ' ').slice(0, 19);
+      const resultId = document.getElementById('result-id');
+      if (resultId) {
+        resultId.textContent = 'ASSESSMENT ID: ' + sessionId + ' // TIMESTAMP: ' + ts + ' UTC // THIS RECORD HAS BEEN FILED';
+      }
+
+      // Slight random variation (±2%) for immersion, keeping original targets as base
+      const metrics = [
+        { fillEl: document.getElementById('m1'), valEl: document.getElementById('m1-val'), baseTarget: 23 },
+        { fillEl: document.getElementById('m2'), valEl: document.getElementById('m2-val'), baseTarget: 31 },
+        { fillEl: document.getElementById('m3'), valEl: document.getElementById('m3-val'), baseTarget: 18 },
+        { fillEl: document.getElementById('m4'), valEl: document.getElementById('m4-val'), baseTarget: 14 },
+      ];
+
+      setTimeout(() => {
+        metrics.forEach((m, i) => {
+          const variation = Math.floor(Math.random() * 5) - 2; // -2..+2
+          let target = m.baseTarget + variation;
+          if (target < 1) target = 1;
+          if (target > 99) target = 99;
+
+          setTimeout(() => {
+            if (m.fillEl) m.fillEl.style.width = target + '%';
+            let count = 0;
+            const interval = setInterval(() => {
+              count++;
+              if (m.valEl) m.valEl.textContent = count + '%';
+              if (count >= target) {
+                clearInterval(interval);
+                if (m.valEl) m.valEl.textContent = target + '%';
+              }
+            }, 40);
+          }, i * 300);
+        });
+      }, 400);
+    }
+
+  }); // end DOMContentLoaded
+</script>
+</body>
+</html>
